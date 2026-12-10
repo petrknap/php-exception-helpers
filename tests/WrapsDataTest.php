@@ -23,14 +23,15 @@ final class WrapsDataTest extends TestCase
     }
 
     #[DataProvider('contains')]
-    public function testContainsMessage(mixed $data, ?string $operation, string $expectedMessage): void
+    public function testContainsMessage(mixed $data, ?string $reason, string $expectedMessage): void
     {
-        self::assertSame(
-            $expectedMessage,
-            (new class ($data, operation: $operation) extends Exception {
-                use WrapsData;
-            })->getMessage(),
-        );
+        $exception = $reason === null ? new class ($data) extends Exception {
+            use WrapsData;
+        } : new class ($data, reason: $reason) extends Exception {
+            use WrapsData;
+        };
+
+        self::assertSame($expectedMessage, $exception->getMessage());
     }
 
     public function testContainsPrevious(): void
@@ -49,7 +50,8 @@ final class WrapsDataTest extends TestCase
     {
         return [
             'null' => [null, null, 'Could not process null'],
-            'null + operation' => [null, 'Operation', 'Operation could not process null'],
+            'null + plain reason' => [null, 'Unsupported input', 'Unsupported input'],
+            'null + formatted reason' => [null, 'Unsupported input: %s', 'Unsupported input: null'],
             'array - empty' => [[], null, 'Could not process array(0)'],
             'array - non-empty' => [[null, null, null], null, 'Could not process array(3)'],
             'boolean' => [false, null, 'Could not process bool'],
