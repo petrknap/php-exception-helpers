@@ -23,25 +23,40 @@ final class WrapsDataTest extends TestCase
     }
 
     #[DataProvider('contains')]
-    public function testContainsMessage(mixed $data, string $expectedMessage): void
+    public function testContainsMessage(mixed $data, ?string $operation, string $expectedMessage): void
     {
         self::assertSame(
             $expectedMessage,
-            (new class ($data) extends Exception {
+            (new class ($data, operation: $operation) extends Exception {
                 use WrapsData;
             })->getMessage(),
+        );
+    }
+
+    public function testContainsPrevious(): void
+    {
+        $previous = new Exception();
+
+        self::assertSame(
+            $previous,
+            (new class (null, previous: $previous) extends Exception {
+                use WrapsData;
+            })->getPrevious(),
         );
     }
 
     public static function contains(): array
     {
         return [
-            'NULL' => [null, 'Could not process NULL'],
-            'boolean' => [false, 'Could not process boolean'],
-            'integer' => [0, 'Could not process integer'],
-            'empty string' => ['', 'Could not process string(0)'],
-            'non-empty string' => ['string', 'Could not process string(6)'],
-            'object' => [new stdClass(), 'Could not process stdClass'],
+            'null' => [null, null, 'Could not process null'],
+            'null + operation' => [null, 'Operation', 'Operation could not process null'],
+            'array - empty' => [[], null, 'Could not process array(0)'],
+            'array - non-empty' => [[null, null, null], null, 'Could not process array(3)'],
+            'boolean' => [false, null, 'Could not process bool'],
+            'integer' => [0, null, 'Could not process int'],
+            'string - empty' => ['', null, 'Could not process string(0)'],
+            'string - non-empty' => ['string', null, 'Could not process string(6)'],
+            'object' => [new stdClass(), null, 'Could not process stdClass'],
         ];
     }
 }
