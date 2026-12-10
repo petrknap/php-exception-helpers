@@ -14,15 +14,13 @@ use Throwable;
  */
 trait WrapsData
 {
-    // @todo protected const string VERB = 'process';
-
     /**
      * @param T $data
-     * @param non-empty-string|null $operation failed operation, usually `__METHOD__`
+     * @param non-empty-string $reason `sprintf` template with up to one `%s` placeholder (replaced with data type)
      */
     public function __construct(
         private readonly mixed $data,
-        ?string $operation = null,
+        string $reason = 'Could not process %s',
         ?Throwable $previous = null,
     ) {
         $dataType = get_debug_type($data) . match (true) {
@@ -32,9 +30,7 @@ trait WrapsData
         };
 
         parent::__construct(
-            message: $operation !== null
-                ? sprintf('%s could not process %s', $operation, $dataType) // @todo use static::VERB
-                : sprintf('Could not process %s', $dataType), // @todo use static::VERB
+            message: sprintf($reason, $dataType),
             previous: $previous,
         );
     }
