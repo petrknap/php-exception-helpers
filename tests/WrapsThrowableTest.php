@@ -12,8 +12,8 @@ use Throwable;
 
 final class WrapsThrowableTest extends TestCase
 {
-    #[DataProvider('contains')]
-    public function testContainsThrowable(Throwable $throwable): void
+    #[DataProvider('dataProvider')]
+    public function testAttachesPrevious(Throwable $throwable): void
     {
         self::assertSame(
             $throwable,
@@ -23,8 +23,8 @@ final class WrapsThrowableTest extends TestCase
         );
     }
 
-    #[DataProvider('contains')]
-    public function testContainsMessage(Throwable $throwable, string $expectedMessage): void
+    #[DataProvider('dataProvider')]
+    public function testForwardsMessage(Throwable $throwable, string $expectedMessage): void
     {
         self::assertSame(
             $expectedMessage,
@@ -34,7 +34,7 @@ final class WrapsThrowableTest extends TestCase
         );
     }
 
-    public static function contains(): array
+    public static function dataProvider(): array
     {
         return [
             Error::class => [new Error('error message'), 'error message'],
