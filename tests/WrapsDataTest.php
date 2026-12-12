@@ -11,8 +11,8 @@ use stdClass;
 
 final class WrapsDataTest extends TestCase
 {
-    #[DataProvider('contains')]
-    public function testContainsData(mixed $data): void
+    #[DataProvider('dataProvider')]
+    public function testAttachesData(mixed $data): void
     {
         self::assertSame(
             $data,
@@ -22,19 +22,7 @@ final class WrapsDataTest extends TestCase
         );
     }
 
-    #[DataProvider('contains')]
-    public function testContainsMessage(mixed $data, ?string $reason, string $expectedMessage): void
-    {
-        $exception = $reason === null ? new class ($data) extends Exception {
-            use WrapsData;
-        } : new class ($data, reason: $reason) extends Exception {
-            use WrapsData;
-        };
-
-        self::assertSame($expectedMessage, $exception->getMessage());
-    }
-
-    public function testContainsPrevious(): void
+    public function testAttachesPrevious(): void
     {
         $previous = new Exception();
 
@@ -46,19 +34,38 @@ final class WrapsDataTest extends TestCase
         );
     }
 
-    public static function contains(): array
+    #[DataProvider('dataGeneratesMessage')]
+    public function testGeneratesMessage(mixed $data, ?string $reason, string $expectedMessage): void
+    {
+        $exception = $reason === null ? new class ($data) extends Exception {
+            use WrapsData;
+        } : new class ($data, reason: $reason) extends Exception {
+            use WrapsData;
+        };
+
+        self::assertSame($expectedMessage, $exception->getMessage());
+    }
+
+    public static function dataGeneratesMessage(): iterable
+    {
+        foreach (self::dataProvider() as $case => $args) {
+            yield "{$case} + default reason" => [$args[0], null, "Could not process {$case}"];
+            yield "{$case} + plain reason" => [$args[0], 'Unsupported data', 'Unsupported data'];
+            yield "{$case} + formatted reason" => [$args[0], 'Unsupported data %s', "Unsupported data {$case}"];
+        }
+    }
+
+    public static function dataProvider(): array
     {
         return [
-            'null' => [null, null, 'Could not process null'],
-            'null + plain reason' => [null, 'Unsupported input', 'Unsupported input'],
-            'null + formatted reason' => [null, 'Unsupported input: %s', 'Unsupported input: null'],
-            'array - empty' => [[], null, 'Could not process array(0)'],
-            'array - non-empty' => [[null, null, null], null, 'Could not process array(3)'],
-            'boolean' => [false, null, 'Could not process bool'],
-            'integer' => [0, null, 'Could not process int'],
-            'string - empty' => ['', null, 'Could not process string(0)'],
-            'string - non-empty' => ['string', null, 'Could not process string(6)'],
-            'object' => [new stdClass(), null, 'Could not process stdClass'],
+            'null' => [null],
+            'array(0)' => [[]],
+            'array(3)' => [[null, null, null]],
+            'bool' => [false],
+            'int' => [0],
+            'string(0)' => [''],
+            'string(6)' => ['string'],
+            'stdClass' => [new stdClass()],
         ];
     }
 }

@@ -15,7 +15,7 @@ use Throwable;
 trait WrapsData
 {
     /**
-     * @param T $data
+     * @param T $data data to wrap; avoid passing secrets or sensitive values (such as tokens or credentials) that could leak via logs or error handlers
      * @param non-empty-string $reason `sprintf` template with up to one `%s` placeholder (replaced with data type)
      */
     public function __construct(
