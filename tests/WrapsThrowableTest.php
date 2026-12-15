@@ -23,22 +23,32 @@ final class WrapsThrowableTest extends TestCase
         );
     }
 
-    #[DataProvider('dataProvider')]
-    public function testForwardsMessage(Throwable $throwable, string $expectedMessage): void
+    #[DataProvider('dataGeneratesMessage')]
+    public function testGeneratesMessage(Throwable $throwable, ?string $reason, string $expectedMessage): void
     {
-        self::assertSame(
-            $expectedMessage,
-            (new class ($throwable) extends Exception {
-                use WrapsThrowable;
-            })->getMessage(),
-        );
+        $exception = $reason === null ? new class ($throwable) extends Exception {
+            use WrapsThrowable;
+        } : new class ($throwable, reason: $reason) extends Exception {
+            use WrapsThrowable;
+        };
+
+        self::assertSame($expectedMessage, $exception->getMessage());
+    }
+
+    public static function dataGeneratesMessage(): iterable
+    {
+        foreach (self::dataProvider() as $case => $args) {
+            yield "{$case} + default reason" => [$args[0], null, $args[0]->getMessage()];
+            yield "{$case} + plain reason" => [$args[0], 'Failure detected', 'Failure detected'];
+            yield "{$case} + formatted reason" => [$args[0], 'Failure detected - %s', 'Failure detected - ' . $args[0]->getMessage()];
+        }
     }
 
     public static function dataProvider(): array
     {
         return [
-            Error::class => [new Error('error message'), 'error message'],
-            Exception::class => [new Exception('exception message'), 'exception message'],
+            Error::class => [new Error('message')],
+            Exception::class => [new Exception('message')],
         ];
     }
 }
